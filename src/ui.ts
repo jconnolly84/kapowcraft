@@ -114,6 +114,21 @@ export class UI {
     ed.onAdjust = f => { $('#adjust-hint').hidden = !f; this.props(ed.canvas.getActiveObjects()); };
     ed.onPages = () => this.pages();
     ed.onMessage = (m, k) => toast(m, k === 'error' ? 'error' : 'info');
+    const LOCK = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+    const UNLOCK = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+    ed.onPanelsLock = v => {
+      const b = $('#panel-lock');
+      b.innerHTML = (v ? LOCK : UNLOCK) + `<span>${v ? 'Panels locked' : 'Panels unlocked'}</span>`;
+      b.setAttribute('aria-pressed', String(v));
+      b.classList.toggle('unlocked', !v);
+      if (this.tab === 'layout' && ed.page) this.drawer();
+      b.title = v ? "Panels are locked so they can't be dragged by accident. Click to unlock and move or resize them." : 'Panels can be moved and resized. Click to lock them again.';
+    };
+    ed.onPanelsLock(ed.panelsLocked);
+    $('#panel-lock').addEventListener('click', () => {
+      const v = !ed.panelsLocked; ed.setPanelsLocked(v);
+      toast(v ? 'Panels locked. Bubbles, text and stickers still move.' : 'Panels unlocked. Drag a panel to move it, or its corners to resize.');
+    });
     ed.onZoom = () => { $('#zoom-label').textContent = `${ed.zoomPercent()}%`; };
     ed.onFrameWantsPicture = f => this.choosePictures(f);
     let rt = 0;
@@ -212,7 +227,8 @@ export class UI {
       }))));
       kids.push(h('h3', {}, 'Panels'));
       kids.push(h('button', { type: 'button', class: 'wide-btn', onclick: () => ed.addPanel() }, '+ Add a panel'));
-      kids.push(h('p', {}, 'Click a panel to resize it, split it or change its border. Drag the round handles to resize.'));
+      kids.push(h('label', { class: 'row', style: 'font-weight:600' }, h('input', { type: 'checkbox', checked: ed.panelsLocked, onchange: (e: any) => { ed.setPanelsLocked(e.target.checked); } }), 'Lock the panels (stops them being dragged by accident)'));
+      kids.push(h('p', {}, ed.panelsLocked ? 'Click a panel to split it or change its border. To move or resize panels, untick the lock (or click the padlock under the page).' : 'Click a panel to resize it, split it or change its border. Drag the round handles to resize.'));
       kids.push(slider('Gap between panels', ed.page.gutter, 0, Math.round(Math.min(size.w, size.h) * 0.08), 1, () => {}, v => ed.setGutter(v)));
       kids.push(slider('Border thickness (all panels)', ed.page.border, 0, Math.round(Math.min(size.w, size.h) / 50), 1, v => ed.setBorder(v)));
       kids.push(colour('Border colour (all panels)', ed.page.borderColour, c => ed.setBorder(ed.page.border, c || '#111111')));
@@ -291,7 +307,9 @@ export class UI {
         h('button', { type: 'button', onclick: () => ed.arrange('forward') }, 'Forward'),
         h('button', { type: 'button', onclick: () => ed.arrange('backward') }, 'Backward'),
         h('button', { type: 'button', onclick: () => ed.duplicate(), title: 'Duplicate (Ctrl+D)' }, 'Duplicate'),
-        h('button', { type: 'button', onclick: () => ed.toggleLock() }, objs.every((o: any) => o.kcLocked) ? 'Unlock' : 'Lock'),
+        objs.some((o: any) => o.kcRole === 'panel' && !o.kcLocked) && ed.panelsLocked
+          ? h('button', { type: 'button', onclick: () => ed.setPanelsLocked(false), title: 'Unlock all the panels' }, 'Unlock panels')
+          : h('button', { type: 'button', onclick: () => ed.toggleLock() }, objs.every((o: any) => o.kcLocked) ? 'Unlock' : 'Lock'),
       ),
       h('button', { type: 'button', class: 'wide-btn danger', onclick: () => ed.deleteSelected(), title: 'Delete (Delete key)' }, 'Delete'),
     ];
@@ -560,7 +578,7 @@ export class UI {
       ${sec('3. Make it look like a comic', '<p>Click a panel with a picture and choose a <strong>comic effect</strong>: Ink, Halftone, Posterise, Manga or Sketch. Change the strength, brightness, contrast and colour.</p>')}
       ${sec('4. Speech bubbles and captions', '<p>Open Bubbles and choose a type. <strong>Double-click</strong> a bubble to type: it grows with your words. Drag the <strong>yellow dot</strong> to point the tail at the speaker.</p><p>Use <em>Add a second tail</em> for two speakers, and <em>Add a joined bubble</em> when one speaker pauses. Caption boxes are for the narrator ("Meanwhile…").</p>')}
       ${sec('5. Titles and sound effects', '<p>Open Text &amp; FX for a title, a sound effect (POW!) or your own word. Select it to change the colours, outline, curve and slant.</p>')}
-      ${sec('6. Panels', '<p>Click a panel to resize it (drag the round handles) or move it. <em>Split across</em> and <em>Split down</em> make two panels from one. Change the gap and border thickness for the whole page in the Layout tab.</p>')}
+      ${sec('6. Panels', '<p>Panels start <strong>locked</strong> (the padlock under the page), so they cannot be dragged by accident while you add bubbles and text. Speech bubbles, text, stickers and shapes still move as normal. Click the padlock to unlock the panels, then drag a panel to move it or its round handles to resize it. <em>Split across</em> and <em>Split down</em> make two panels from one. Change the gap and border thickness for the whole page in the Layout tab.</p>')}
       ${sec('7. Pages', '<p>Use the strip at the bottom to add, copy, move and delete pages.</p>')}
       ${sec('8. Save, export and print', '<p><strong>Save comic</strong> downloads a <code>.kapow</code> file with everything in it, pictures too. Open it next lesson with <em>New / open</em>.</p><p><strong>Export PNG</strong> makes a picture of this page for your portfolio. <em>Other exports</em> makes a PDF of every page (to print) or JPG pictures.</p>')}
       ${sec('Keyboard shortcuts', '<ul><li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo</li><li><kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate, <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>V</kbd> copy and paste</li><li><kbd>Delete</kbd> delete, arrow keys nudge (hold <kbd>Shift</kbd> for bigger steps)</li><li><kbd>Ctrl</kbd>+scroll zooms the page, <kbd>Esc</kbd> deselects</li><li><kbd>Ctrl</kbd>+<kbd>S</kbd> save comic</li></ul>')}

@@ -17,7 +17,7 @@ function usedAssets(doc: Doc): Set<string> {
 }
 
 function docForSaving(doc: Doc) {
-  return { format: FORMAT, version: VERSION, title: doc.title, sizeId: doc.sizeId, pages: doc.pages.map(({ thumb, ...p }) => p) };
+  return { format: FORMAT, version: VERSION, title: doc.title, sizeId: doc.sizeId, panelsLocked: doc.panelsLocked !== false, pages: doc.pages.map(({ thumb, ...p }) => p) };
 }
 
 export const safeName = (s: string) => (s || 'my-comic').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-').toLowerCase().slice(0, 60) || 'my-comic';
@@ -70,7 +70,7 @@ export async function readComic(file: Blob): Promise<Doc> {
     const blob = new Blob([await f.async('arraybuffer')], { type: p.type });
     await restoreAsset(p.id, blob, p.type, p.name);
   }
-  return { title: doc.title || 'My comic', sizeId: doc.sizeId, pages: doc.pages };
+  return { title: doc.title || 'My comic', sizeId: doc.sizeId, pages: doc.pages, panelsLocked: doc.panelsLocked };
 }
 
 // ---- recovery copies (IndexedDB, this browser only) ----------------------------------------
@@ -132,7 +132,7 @@ export async function readRecovery(): Promise<Doc | null> {
     const a: any = await tx('assets', 'readonly', s => s.get(id));
     if (a) await restoreAsset(id, a.blob, a.type, a.name);
   }
-  return { title: r.doc.title, sizeId: r.doc.sizeId, pages: r.doc.pages };
+  return { title: r.doc.title, sizeId: r.doc.sizeId, pages: r.doc.pages, panelsLocked: r.doc.panelsLocked };
 }
 
 export async function clearRecovery() {

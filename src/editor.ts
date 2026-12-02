@@ -9,7 +9,7 @@ import { ensureFont, ensureFonts, fontsIn, onFontLoaded, BUBBLE_FONT, SFX_FONT, 
 import { STICKERS } from './stickers';
 
 export type Page = { id: string; json: any; layoutId: string; gutter: number; border: number; borderColour: string; bg: string; thumb?: string };
-export type Doc = { title: string; sizeId: string; pages: Page[] };
+export type Doc = { title: string; sizeId: string; pages: Page[]; panelsLocked?: boolean };
 
 class KCanvas extends Canvas {
   kcInteractive = true;
@@ -47,6 +47,7 @@ export class Editor {
   onPages: () => void = () => {};
   onMessage: (msg: string, kind?: 'error' | 'info') => void = () => {};
   onAdjust: (f: Frame | null) => void = () => {};
+  onPanelsLock: (locked: boolean) => void = () => {};
 
   mount(host: HTMLElement, el: HTMLCanvasElement) {
     this.host = host;
@@ -63,7 +64,19 @@ export class Editor {
     FabricObject.ownDefaults.touchCornerSize = 28;
     FabricObject.ownDefaults.borderScaleFactor = 1.5;
     const c = this.canvas;
-    const sel = () => this.onSelection(c.getActiveObjects());
+    const sel = () => {
+      const all = c.getActiveObjects();
+      if (all.length > 1 && all.some(o => this.isLocked(o))) {
+        const free = all.filter(o => !this.isLocked(o));
+        c.discardActiveObject();
+        if (free.length === 1) c.setActiveObject(free[0]);
+        else if (free.length > 1) c.setActiveObject(new ActiveSelection(free, { canvas: c }));
+        c.requestRenderAll();
+        this.onSelection(c.getActiveObjects());
+        return;
+      }
+      this.onSelection(all);
+    };
     c.on('selection:created', sel);
     c.on('selection:updated', sel);
     c.on('selection:cleared', () => { if (this.adjusting && !this.drag) this.endAdjust(); sel(); });
@@ -176,7 +189,7 @@ export class Editor {
 
   async newComic(sizeId: string, layoutId?: string) {
     this.size = pageSize(sizeId);
-    this.doc = { title: 'My comic', sizeId: this.size.id, pages: [] };
+    this.doc = { title: 'My comic', sizeId: this.size.id, pages: [], panelsLocked: true };
     const m = margins(this.size.w, this.size.h);
     this.doc.pages.push({ id: newId(), json: { objects: [] }, layoutId: 'blank', gutter: m.gutter, border: m.border, borderColour: '#111111', bg: '#ffffff' });
     this.current = 0;
@@ -189,14 +202,17 @@ export class Editor {
     this.last = JSON.stringify(this.page.json);
     this.zoomFit();
     this.onPages();
+    this.onPanelsLock(true);
   }
 
   async openDoc(doc: Doc) {
+    if (doc.panelsLocked === undefined) doc.panelsLocked = true;
     this.doc = doc;
     this.size = pageSize(doc.sizeId);
     this.current = 0;
     await this.loadCurrent();
     this.undoStack = []; this.redoStack = [];
+    this.onPanelsLock(this.panelsLocked);
     this.zoomFit();
     this.onPages();
     this.makeThumbs();
@@ -222,8 +238,26 @@ export class Editor {
 
   // Settings every object gets (also after loading).
   private prepare(o: any) {
-    if (o.kcLocked) o.set({ lockMovementX: true, lockMovementY: true, lockRotation: true, lockScalingX: true, lockScalingY: true, hasControls: false });
+    this.applyLock(o);
     if (o instanceof Frame) o.set({ lockSkewingX: true, lockSkewingY: true });
+  }
+
+  get panelsLocked() { return this.doc.panelsLocked !== false; }
+  // Locked: can't be moved, resized or turned (it can still be clicked, and a panel's picture adjusted).
+  isLocked(o: any) { return !!o && (!!o.kcLocked || (o.kcRole === 'panel' && this.panelsLocked)); }
+  applyLock(o: any) {
+    const l = this.isLocked(o);
+    o.set({ lockMovementX: l, lockMovementY: l, lockRotation: l, lockScalingX: l, lockScalingY: l, hasControls: !l });
+  }
+  setPanelsLocked(v: boolean) {
+    this.doc.panelsLocked = v;
+    if (this.adjusting) this.endAdjust();
+    for (const f of this.frames('panel')) { this.applyLock(f); f.setCoords(); }
+    const a = this.canvas.getActiveObjects();
+    this.canvas.requestRenderAll();
+    this.onPanelsLock(v);
+    this.onSelection(a);
+    this.onChange();
   }
 
   flush() { if (this.page) this.page.json = this.serialize(); }
@@ -315,7 +349,9 @@ export class Editor {
 
   private makePanel(pts: { x: number; y: number }[]): Frame {
     const p = this.page;
-    return new Frame(pts, { fill: '#ffffff', stroke: p.borderColour, strokeWidth: p.border, kcRole: 'panel' } as any);
+    const f = new Frame(pts, { fill: '#ffffff', stroke: p.borderColour, strokeWidth: p.border, kcRole: 'panel' } as any);
+    this.prepare(f);
+    return f;
   }
 
   // Changes the page's panels to a layout. Pictures already in panels move to the new panels in order.
@@ -480,8 +516,8 @@ export class Editor {
     if (!f) return;
     this.adjusting = null;
     f.kcAdjust = false;
-    const locked = (f as any).kcLocked;
-    f.set({ lockMovementX: !!locked, lockMovementY: !!locked, hasControls: !locked, hoverCursor: null, moveCursor: null } as any);
+    f.set({ hoverCursor: null, moveCursor: null } as any);
+    this.applyLock(f);
     this.canvas?.requestRenderAll();
     this.onAdjust(null);
   }
@@ -641,8 +677,14 @@ export class Editor {
   select(o: FabricObject) { this.canvas.setActiveObject(o); this.canvas.requestRenderAll(); this.onSelection(this.canvas.getActiveObjects()); }
 
   deleteSelected() {
-    const objs = this.canvas.getActiveObjects();
+    let objs = this.canvas.getActiveObjects();
     if (!objs.length) return;
+    if (objs.some(o => this.isLocked(o))) {
+      objs = objs.filter(o => !this.isLocked(o));
+      this.onMessage(this.panelsLocked && !objs.length ? 'The panels are locked. Click the padlock (bottom right) to unlock them first.' : 'Locked things are not deleted. Unlock them first.', 'info');
+      if (!objs.length) return;
+      this.canvas.discardActiveObject();
+    }
     this.endAdjust();
     for (const o of objs) {
       if (o instanceof Bubble) { const j = o.joinedBy(); if (j) j.kcJoin = null; }
@@ -722,7 +764,7 @@ export class Editor {
     const lock = !objs.every((o: any) => o.kcLocked);
     for (const o of objs as any[]) {
       o.kcLocked = lock;
-      o.set({ lockMovementX: lock, lockMovementY: lock, lockRotation: lock, lockScalingX: lock, lockScalingY: lock, hasControls: !lock });
+      this.applyLock(o);
     }
     this.canvas.requestRenderAll();
     this.commit();
@@ -731,7 +773,7 @@ export class Editor {
 
   nudge(dx: number, dy: number) {
     const o = this.canvas.getActiveObject() as any;
-    if (!o || o.kcLocked) return;
+    if (!o || this.isLocked(o) || (o.type === 'activeselection' && o.getObjects().some((x: any) => this.isLocked(x)))) return;
     o.set({ left: o.left + dx, top: o.top + dy });
     o.setCoords();
     this.canvas.requestRenderAll();

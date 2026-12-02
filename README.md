@@ -13,6 +13,7 @@ Live: **https://jconnolly84.github.io/kapowcraft/**
 - **Bubbles:** speech, thought, shout, whisper, robot/radio and caption box. Drag the yellow dot to point the tail at the speaker. Bubbles can have a second tail or be joined to another bubble.
 - **Text & FX:** titles, sound effects (outline, shadow, curve, slant, letter spacing) and plain text, using the school font library (148 families, all licensed for this).
 - **Stickers and shapes:** 18 comic stickers (burst, speed lines, hearts, zzz…) plus boxes, circles, lines and arrows.
+- **Panel padlock:** panels start locked so they cannot be dragged by accident; bubbles, text and stickers still move. Click the padlock under the page (or untick it in Layout) to move or resize panels.
 - **Pages:** add, duplicate, reorder and delete pages.
 - **Save and export:** *Save comic* downloads a `.kapow` file (a zip holding the comic and its pictures) to open again later. Export PNG/JPG (this page or all pages as a zip) or a PDF for printing.
 - **Safe from lost work:** undo/redo, a recovery copy kept in the browser, a save reminder every 10 minutes and a warning before closing with unsaved changes.

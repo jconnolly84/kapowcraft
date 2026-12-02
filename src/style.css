@@ -68,6 +68,9 @@ kbd { background: var(--soft); border: 1px solid var(--line); border-bottom-widt
 #canvas-host.drop-over::after { content: "Drop the picture on a panel"; position: absolute; inset: 10px; border: 3px dashed var(--red); border-radius: 12px; display: grid; place-items: center; font-size: 20px; font-weight: 700; color: var(--red); background: #fff8; pointer-events: none; }
 #zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 4px; background: #fffc; padding: 4px; border-radius: 8px; border: 1px solid var(--line); }
 #zoom button { min-width: 34px; padding: 4px 8px; }
+#panel-lock { display: inline-flex; align-items: center; gap: 6px; margin-right: 6px; background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 600; }
+#panel-lock:hover { background: #333; }
+#panel-lock.unlocked { background: #fff; color: var(--red); border-color: var(--red); }
 #adjust-hint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 5; background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; max-width: 90%; box-shadow: 0 4px 14px #0003; }
 
 #props { background: var(--panel); border-left: 1px solid var(--line); overflow: auto; padding: 12px; }

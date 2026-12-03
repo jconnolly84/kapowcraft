@@ -10,7 +10,7 @@ Live: **https://jconnolly84.github.io/kapowcraft/**
 - **Panel layouts:** 3 or 4 in a row, 4, 6 or 9 panels, big top panel, wide-two-wide, L shape, angled action panels, splash and storyboard (with notes under each panel). You can split a panel, add a panel, and change the gaps, border and page colour. Changing the layout keeps your pictures.
 - **Pictures:** drag photos onto panels (or click *Add pictures* to fill the empty panels in order). Double-click a panel to move and zoom the picture inside it. Pictures can also go anywhere on the page.
 - **Comic looks:** Ink, Halftone, Posterise, Manga and Sketch, with strength, brightness, contrast, colour and flip controls. The original photo is never changed.
-- **Bubbles:** speech, thought, shout, whisper, robot/radio and caption box. Drag the yellow dot to point the tail at the speaker. Bubbles can have a second tail or be joined to another bubble.
+- **Bubbles:** speech, thought, shout, whisper, robot/radio and caption box. Drag the yellow dot to point the tail at the speaker. The handles resize the bubble (the words keep their size and wrap); Size changes the words. Bubbles can have a second tail or be joined to another bubble.
 - **Text & FX:** titles, sound effects (outline, shadow, curve, slant, letter spacing) and plain text, using the school font library (148 families, all licensed for this).
 - **Stickers and shapes:** 18 comic stickers (burst, speed lines, hearts, zzz…) plus boxes, circles, lines and arrows.
 - **Panel padlock:** panels start locked so they cannot be dragged by accident; bubbles, text and stickers still move. Click the padlock under the page (or untick it in Layout) to move or resize panels.

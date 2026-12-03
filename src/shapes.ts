@@ -3,8 +3,9 @@
 //    its outline; the picture can be moved and zoomed inside it, and given a comic effect.
 //  - Bubble: a speech/thought/shout/whisper/robot bubble or a caption box, around text that wraps.
 //    The bubble grows with the words. Tails are dragged by their round handle.
+//    Every handle resizes the bubble; the words keep their size (the Size slider changes that) and wrap to fit.
 
-import { Polygon, Textbox, Control, Point, util, classRegistry, FabricObject } from 'fabric';
+import { Polygon, Textbox, Control, Point, util, classRegistry, FabricObject, controlsUtils } from 'fabric';
 import { picture, type Look } from './effects';
 import { getAsset } from './assets';
 
@@ -197,8 +198,11 @@ function makeTailControl(i: number) {
 
 export class Bubble extends Textbox {
   static type = 'Bubble';
-  static customProperties = ['kcKind', 'kcTails', 'kcFill', 'kcLine', 'kcLineWidth', 'kcJoin'];
+  static customProperties = ['kcKind', 'kcTails', 'kcFill', 'kcLine', 'kcLineWidth', 'kcJoin', 'kcBoxH'];
   declare kcKind: string;
+  /** Height the bubble was dragged to (0 = just fits the words). The words stay in the middle. */
+  declare kcBoxH: number;
+  declare kcTextH: number;
   declare kcTails: Tail[];
   declare kcFill: string;
   declare kcLine: string;
@@ -209,7 +213,30 @@ export class Bubble extends Textbox {
 
   static createControls() {
     const base = (Textbox as any).createControls().controls;
-    return { controls: { ...base, tail0: makeTailControl(0), tail1: makeTailControl(1) } };
+    // A text box's corner and top/bottom handles stretch the words, while its side handles change the
+    // width: so dragging a bubble sometimes made the words bigger and sometimes the bubble. Now every
+    // handle changes the bubble's width and/or height, and the words wrap to fit.
+    const { wrapWithFireEvent, wrapWithFixedAnchor, changeObjectWidth, changeObjectHeight } = controlsUtils as any;
+    const resize = (w: boolean, h: boolean) => wrapWithFireEvent('resizing', wrapWithFixedAnchor((e: any, t: any, x: number, y: number) => {
+      const b = t.target as Bubble;
+      let changed = false;
+      if (w) changed = changeObjectWidth(e, t, x, y) || changed;
+      if (h) {
+        const before = b.height;
+        if (changeObjectHeight(e, t, x, y)) b.kcBoxH = b.height;
+        b.height = before;
+      }
+      const old = b.height;
+      b.initDimensions();
+      return changed || old !== b.height || h;
+    }));
+    const set = (key: string, w: boolean, h: boolean) => new Control({ ...base[key], actionHandler: resize(w, h), actionName: 'resizing' } as any);
+    return { controls: {
+      ...base,
+      tl: set('tl', true, true), tr: set('tr', true, true), bl: set('bl', true, true), br: set('br', true, true),
+      ml: set('ml', true, false), mr: set('mr', true, false), mt: set('mt', false, true), mb: set('mb', false, true),
+      tail0: makeTailControl(0), tail1: makeTailControl(1),
+    } };
   }
 
   constructor(text: string, options: any = {}) {
@@ -222,7 +249,20 @@ export class Bubble extends Textbox {
     this.kcLine ??= '#111111';
     this.kcLineWidth ??= 4;
     this.kcJoin ??= null;
+    this.kcBoxH ??= 0;
+    // Bubbles saved before this change may be scaled; the handles still work on them (the words keep that size).
+    this.initDimensions();
   }
+
+  initDimensions() {
+    super.initDimensions();
+    if (!this.initialized) return;
+    this.kcTextH = this.height;
+    if (this.kcBoxH > this.height) this.height = this.kcBoxH;
+  }
+
+  // The words sit in the middle of a bubble that was dragged taller than they need.
+  _getTopOffset() { return -(this.kcTextH || this.height) / 2; }
 
   pad() { return this.fontSize * (this.kcKind === 'caption' ? 0.45 : 0.55); }
 

@@ -392,7 +392,7 @@ export class UI {
     const ed = this.ed;
     const k: any[] = [];
     k.push(h('h2', {}, BUBBLE_KINDS.find(x => x.id === b.kcKind)?.name || 'Bubble'));
-    k.push(h('p', { class: 'tip' }, 'Double-click to type. Drag the yellow dot to aim the tail.'));
+    k.push(h('p', { class: 'tip' }, 'Double-click to type. Drag the yellow dot to aim the tail. Drag the handles to make the bubble bigger; Size changes the words.'));
     k.push(h('h3', {}, 'Bubble type'));
     k.push(chips(BUBBLE_KINDS, b.kcKind, id => {
       const props: any = { kcKind: id };
@@ -576,7 +576,7 @@ export class UI {
       ${sec('1. Start a comic', '<p>Pick a page size on the start screen. Then pick a <strong>panel layout</strong> in the Layout tab. You can change the layout at any time: pictures move into the new panels.</p>', true)}
       ${sec('2. Put pictures in the panels', '<p>Click a panel, then <strong>Add a picture</strong>. Or drag pictures from your computer onto the panels, or paste one with <kbd>Ctrl</kbd>+<kbd>V</kbd>.</p><p><strong>Double-click</strong> a panel to move or zoom the picture inside it. Scroll to zoom. Click outside when you have finished.</p>')}
       ${sec('3. Make it look like a comic', '<p>Click a panel with a picture and choose a <strong>comic effect</strong>: Ink, Halftone, Posterise, Manga or Sketch. Change the strength, brightness, contrast and colour.</p>')}
-      ${sec('4. Speech bubbles and captions', '<p>Open Bubbles and choose a type. <strong>Double-click</strong> a bubble to type: it grows with your words. Drag the <strong>yellow dot</strong> to point the tail at the speaker.</p><p>Use <em>Add a second tail</em> for two speakers, and <em>Add a joined bubble</em> when one speaker pauses. Caption boxes are for the narrator ("Meanwhile…").</p>')}
+      ${sec('4. Speech bubbles and captions', '<p>Open Bubbles and choose a type. <strong>Double-click</strong> a bubble to type: it grows with your words. Drag its handles to make the bubble bigger or smaller: the words stay the same size and wrap to fit. To make the words bigger, use <strong>Size</strong>. Drag the <strong>yellow dot</strong> to point the tail at the speaker.</p><p>Use <em>Add a second tail</em> for two speakers, and <em>Add a joined bubble</em> when one speaker pauses. Caption boxes are for the narrator ("Meanwhile…").</p>')}
       ${sec('5. Titles and sound effects', '<p>Open Text &amp; FX for a title, a sound effect (POW!) or your own word. Select it to change the colours, outline, curve and slant.</p>')}
       ${sec('6. Panels', '<p>Panels start <strong>locked</strong> (the padlock under the page), so they cannot be dragged by accident while you add bubbles and text. Speech bubbles, text, stickers and shapes still move as normal. Click the padlock to unlock the panels, then drag a panel to move it or its round handles to resize it. <em>Split across</em> and <em>Split down</em> make two panels from one. Change the gap and border thickness for the whole page in the Layout tab.</p>')}
       ${sec('7. Pages', '<p>Use the strip at the bottom to add, copy, move and delete pages.</p>')}
